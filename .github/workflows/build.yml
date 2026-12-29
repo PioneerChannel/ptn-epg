@@ -1,0 +1,30 @@
+name: Build EPG
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["epg.py", ".github/workflows/build.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: build-epg
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the guide
+        run: python epg.py --out XMLTV1.xml
+      - name: Publish if it changed
+        run: |
+          if git diff --quiet -- XMLTV1.xml; then echo "no change"; exit 0; fi
+          git config user.name "ptn-epg"
+          git config user.email "ptn-epg@users.noreply.github.com"
+          git add XMLTV1.xml
+          git commit -m "guide update"
+          git push
